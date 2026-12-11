@@ -650,3 +650,47 @@ test('model 2: surface_source "sacq" bills the SACQ directly without needing a H
   assert.deepEqual(overrideSurvey.lines[0], { label: 'Surface cleaning', amount_ex: 1000 })
   assert.equal((overrideSurvey.adjustment_lines ?? []).some(l => l.label.includes('SACQ')), false)
 })
+
+test('model 2: contents_source "ccq" bills the CCQ directly without needing a CDR', () => {
+  assert.equal(normalizeStatementCapture({}).contents_source, 'cdr')
+  assert.equal(normalizeStatementCapture({ contents_source: 'ccq' }).contents_source, 'ccq')
+  assert.equal(normalizeStatementCapture({ contents_source: 'other' }).contents_source, 'cdr')
+
+  const ccqOnly = statementV2Figures(v2Job(
+    { contents_source: 'ccq', deposit_amount: 440, deposit_date: '2026-11-02' },
+    {
+      surface_area_cleaning_quote: undefined,
+      house_survey: undefined,
+      biohazard_cleaning_quote: undefined,
+      biohazard_cleaning_record: undefined,
+      contents_clearance_quote: { estimated_m3: 10, rate_per_m3: 80, travel_km: 0 },
+    },
+  ))
+  assert.deepEqual(ccqOnly.problems, [])
+  assert.deepEqual(ccqOnly.lines, [{ label: 'Contents removal', amount_ex: 800 }])
+  assert.equal(ccqOnly.total_ex, 800)
+  assert.equal(ccqOnly.gst, 80)
+  assert.equal(ccqOnly.total_inc, 880)
+  assert.equal(ccqOnly.balance, 440)
+  assert.deepEqual(ccqOnly.adjustment_lines, [])
+  assert.match(ccqOnly.estimates_note, /Contents Clearance Quote and work completed\.$/)
+
+  // Both SACQ and CCQ direct together need neither Survey nor CDR
+  const bothDirect = statementV2Figures(v2Job(
+    { surface_source: 'sacq', contents_source: 'ccq', deposit_amount: 990, deposit_date: '2026-11-02' },
+    {
+      house_survey: undefined,
+      biohazard_cleaning_quote: undefined,
+      biohazard_cleaning_record: undefined,
+      contents_clearance_quote: { estimated_m3: 10, rate_per_m3: 80, travel_km: 0 },
+    },
+  ))
+  assert.deepEqual(bothDirect.problems, [])
+  assert.deepEqual(bothDirect.lines, [
+    { label: 'Surface cleaning', amount_ex: 1000 },
+    { label: 'Contents removal', amount_ex: 800 },
+  ])
+  assert.equal(bothDirect.total_inc, 1980)
+  assert.equal(bothDirect.balance, 990)
+  assert.match(bothDirect.estimates_note, /agreed quotes and work completed\.$/)
+})

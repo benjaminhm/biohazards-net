@@ -79,6 +79,8 @@ export interface StatementOfAccountsCapture {
   ignored_quotes: StatementLineKey[]
   /** Where Surface cleaning comes from: the House Survey ('survey', default) or the SACQ directly ('sacq'). */
   surface_source: StatementSurfaceSource
+  /** Where Contents removal comes from: the Contents Disposal Record ('cdr', default) or the CCQ directly ('ccq'). */
+  contents_source: StatementContentsSource
   /** Invoice 1 (the estimate) was paid in full up front, so what was paid is the whole estimate. */
   invoice1_paid_in_full: boolean
   /** The approved credit note has been applied against invoice 1 (and invoice 2) in Xero. Set by the Xero button. */
@@ -128,6 +130,7 @@ export function emptyStatementCapture(): StatementOfAccountsCapture {
     deposit_date: '',
     ignored_quotes: [],
     surface_source: 'survey',
+    contents_source: 'cdr',
     invoice1_paid_in_full: false,
     credit_note_applied: false,
     adjustment_reason: '',
@@ -184,6 +187,7 @@ export function normalizeStatementCapture(raw: unknown): StatementOfAccountsCapt
       ? [...new Set(o.ignored_quotes.filter((k): k is StatementLineKey => STATEMENT_LINE_KEYS.includes(k as StatementLineKey)))]
       : [],
     surface_source: o.surface_source === 'sacq' ? 'sacq' : 'survey',
+    contents_source: o.contents_source === 'ccq' ? 'ccq' : 'cdr',
     invoice1_paid_in_full: o.invoice1_paid_in_full === true,
     credit_note_applied: o.credit_note_applied === true,
   }
@@ -624,6 +628,7 @@ export function isStatementV2Content(content: unknown): content is StatementOfAc
 export type StatementLineKey = 'surface' | 'contents' | 'biohazard'
 export const STATEMENT_LINE_KEYS: StatementLineKey[] = ['surface', 'contents', 'biohazard']
 export type StatementSurfaceSource = 'survey' | 'sacq'
+export type StatementContentsSource = 'cdr' | 'ccq'
 
 export interface StatementEstimate {
   key: StatementLineKey
@@ -689,15 +694,28 @@ function longDate(raw: string): string {
   return date.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-function estimatesNote(estimates: StatementEstimate[], useSacqDirectly = false): string {
+function estimatesNote(
+  estimates: StatementEstimate[],
+  direct: { sacq?: boolean; ccq?: boolean } = {},
+): string {
   if (estimates.length === 0) return ''
   const total = round2(estimates.reduce((sum, e) => sum + e.amount, 0))
   const parts = estimates.map(e => `${e.label} ${formatAud(e.amount)}`).join(', ')
-  if (useSacqDirectly) {
+  if (direct.sacq && direct.ccq) {
+    return `The original estimates totalled ${formatAud(total)} (${parts}). Final figures are based on the agreed quotes and work completed.`
+  }
+  if (direct.sacq) {
     const hasContents = estimates.some(e => e.key === 'contents')
     const basis = hasContents
       ? 'the Surface Area Cleaning Quote, counted volume and work completed'
       : 'the Surface Area Cleaning Quote and work completed'
+    return `The original estimates totalled ${formatAud(total)} (${parts}). Final figures are based on ${basis}.`
+  }
+  if (direct.ccq) {
+    const hasSurface = estimates.some(e => e.key === 'surface')
+    const basis = hasSurface
+      ? 'measured surface area, the Contents Clearance Quote and work completed'
+      : 'the Contents Clearance Quote and work completed'
     return `The original estimates totalled ${formatAud(total)} (${parts}). Final figures are based on ${basis}.`
   }
   return `The original estimates totalled ${formatAud(total)} (${parts}). Final figures are based on measured surface area, counted volume and work completed.`
@@ -706,7 +724,7 @@ function estimatesNote(estimates: StatementEstimate[], useSacqDirectly = false):
 /**
  * The statement's only maths: each record's total, GST once, less the deposit,
  * plus an optional adjustment. Quotes are shown as estimates and never added in
- * unless staff explicitly select SACQ directly for surface cleaning.
+ * unless staff explicitly select SACQ or CCQ directly.
  */
 export function statementV2Figures(
   ad: AssessmentData | null | undefined,
@@ -735,9 +753,14 @@ export function statementV2Figures(
   }
 
   const cdr = cdrSummary(ad)
-  if (quotes.contents != null && !cdr.exists) problems.push('The contents clearance quote needs a Contents Disposal Record. Count the loads first.')
-  else if (quotes.contents != null && cdr.total_ex_gst == null) problems.push('The Contents Disposal Record has no total yet.')
-  add('contents', cdr.total_ex_gst)
+  const useCcqDirectly = capture.contents_source === 'ccq' && quotes.contents != null && !ignored.has('contents')
+  if (useCcqDirectly) {
+    add('contents', quotes.contents)
+  } else {
+    if (quotes.contents != null && !cdr.exists) problems.push('The contents clearance quote needs a Contents Disposal Record. Count the loads first, or select CCQ directly.')
+    else if (quotes.contents != null && cdr.total_ex_gst == null) problems.push('The Contents Disposal Record has no total yet, or select CCQ directly.')
+    add('contents', cdr.total_ex_gst)
+  }
 
   const bcq = ignored.has('biohazard') ? null : biohazardRecordFromJob(ad)
   if (bcq?.needed) {
@@ -778,7 +801,7 @@ export function statementV2Figures(
   return {
     adjustment_lines,
     charges_gst,
-    estimates_note: estimatesNote(estimates, useSacqDirectly),
+    estimates_note: estimatesNote(estimates, { sacq: useSacqDirectly, ccq: useCcqDirectly }),
     lines,
     total_ex,
     gst,

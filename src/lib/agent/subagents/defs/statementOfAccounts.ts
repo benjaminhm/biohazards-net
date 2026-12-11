@@ -28,6 +28,7 @@ export const statementOfAccountsAgent: DocAgentDef = {
 - charges_gst: one GST setting for the statement; inputs are inc GST when it is true.
 - ignored_quotes (set by staff on the tab): quotes left off the statement; the quote and its record are not billed or mentioned.
 - surface_source (set by staff on the tab): "survey" (default, bills survey_summary) or "sacq" (bills the Surface Area Cleaning Quote total directly without requiring a House Survey).
+- contents_source (set by staff on the tab): "cdr" (default, bills cdr_summary) or "ccq" (bills the Contents Clearance Quote total directly without requiring a Contents Disposal Record).
 - invoice1_paid_in_full (set by staff on the tab): invoice 1 was paid in full up front; the amount paid is the whole estimate and the deposit date is the date paid.
 Everything else is calculated, never typed: Surface cleaning (survey_summary total), Contents removal (cdr_summary total), Biohazard cleaning (bcq_record_summary total, or the BCQ total when the BCQ is fixed price), Job total ex GST, GST, Job total inc GST, Less deposit paid, Adjustment, Balance owing (or Credit). The quotes appear only as an "original estimates" paragraph.
 survey_summary, cdr_summary and bcq_record_summary are computed from the House Survey, the Contents Disposal Record and the Biohazard Cleaning Record (read only; you never see the records themselves).`,
