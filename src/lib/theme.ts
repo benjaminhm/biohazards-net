@@ -29,7 +29,7 @@ export function readStoredTheme(): AppTheme | null {
 export function resolveTheme(): AppTheme {
   const stored = readStoredTheme()
   if (stored) return stored
-  return isTabletApp() ? 'light' : 'dark'
+  return 'light'
 }
 
 export function applyTheme(theme: AppTheme, persist = false) {
@@ -64,7 +64,7 @@ function subscribeTheme(cb: () => void) {
 }
 
 export function useAppTheme(): [AppTheme, (next: AppTheme) => void] {
-  const theme = useSyncExternalStore<AppTheme>(subscribeTheme, resolveTheme, () => 'dark')
+  const theme = useSyncExternalStore<AppTheme>(subscribeTheme, resolveTheme, () => 'light')
 
   useEffect(() => {
     applyTheme(theme, false)

@@ -32,7 +32,16 @@ export default async function LoginConfirmPage({
       gap: 24,
     }}>
       <div style={{ textAlign: 'center' }}>
-        <div style={{ fontWeight: 700, fontSize: 20, color: 'var(--text)' }}>biohazards.net</div>
+        <div style={{
+          width: 44, height: 44, borderRadius: 11,
+          background: 'var(--accent)',
+          color: 'var(--accent-fg)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 15, fontWeight: 800, margin: '0 auto 10px',
+        }}>
+          HM
+        </div>
+        <div style={{ fontWeight: 700, fontSize: 20, color: 'var(--text)' }}>Hazmat Management</div>
       </div>
       <div style={{
         width: '100%',
@@ -51,7 +60,7 @@ export default async function LoginConfirmPage({
               padding: '12px 16px',
               borderRadius: 10,
               background: 'var(--accent)',
-              color: '#fff',
+              color: 'var(--accent-fg)',
               fontWeight: 700,
               textDecoration: 'none',
             }}>
@@ -72,7 +81,7 @@ export default async function LoginConfirmPage({
                 borderRadius: 10,
                 border: 'none',
                 background: 'var(--accent)',
-                color: '#fff',
+                color: 'var(--accent-fg)',
                 fontWeight: 700,
                 fontSize: 15,
                 cursor: 'pointer',

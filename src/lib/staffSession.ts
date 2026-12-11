@@ -190,10 +190,14 @@ export function browserOrigin(requestUrl: string, hostHeader: string | null, for
   return `${proto}://${host}`
 }
 
-/** The one staff sign-in host. The email, not a second login, decides admin or technician. */
+/** Legacy biohazards.net staff sign-in host. */
 export const STAFF_LOGIN_ORIGIN = 'https://login.biohazards.net'
 
-const STAFF_APP_HOSTS = new Set(['app.biohazards.net', 'login.biohazards.net'])
+/** Primary Hazmat Management unified app host. */
+export const HAZMAT_APP_ORIGIN = 'https://app.hazmatmanagement.com.au'
+
+const LEGACY_STAFF_APP_HOSTS = new Set(['app.biohazards.net', 'login.biohazards.net'])
+const STAFF_APP_HOSTS = new Set(['app.hazmatmanagement.com.au', 'app.biohazards.net', 'login.biohazards.net'])
 
 /** Hosts that serve the staff app. A LAN address is dev, not this set. */
 export function isStaffAppHost(hostHeader: string | null): boolean {
@@ -203,7 +207,8 @@ export function isStaffAppHost(hostHeader: string | null): boolean {
 
 /**
  * Where a magic link should open. Phone testing keeps the LAN host.
- * The live app and the login host both email https://login.biohazards.net.
+ * Requests on app.hazmatmanagement.com.au stay on https://app.hazmatmanagement.com.au.
+ * Legacy biohazards.net hosts continue to email https://login.biohazards.net.
  */
 export function magicLinkOrigin(requestUrl: string, hostHeader: string | null, forwardedProto: string | null): string {
   const origin = browserOrigin(requestUrl, hostHeader, forwardedProto)
@@ -214,7 +219,8 @@ export function magicLinkOrigin(requestUrl: string, hostHeader: string | null, f
     return origin
   }
   if (isDevHost(hostname)) return origin
-  if (isStaffAppHost(hostname)) return STAFF_LOGIN_ORIGIN
+  if (hostname === 'app.hazmatmanagement.com.au') return HAZMAT_APP_ORIGIN
+  if (LEGACY_STAFF_APP_HOSTS.has(hostname)) return STAFF_LOGIN_ORIGIN
   return origin
 }
 

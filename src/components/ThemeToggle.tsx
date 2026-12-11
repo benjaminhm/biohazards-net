@@ -9,7 +9,7 @@
 import { useAppTheme } from '@/lib/theme'
 import { triggerNativeHaptic } from '@/lib/tabletApp'
 
-export default function ThemeToggle({ variant = 'surface' }: { variant?: 'surface' | 'rail' }) {
+export default function ThemeToggle({ variant = 'surface' }: { variant?: 'surface' | 'rail' | 'darkbar' }) {
   const [theme, setTheme] = useAppTheme()
 
   function pick(next: 'light' | 'dark') {
@@ -18,10 +18,11 @@ export default function ThemeToggle({ variant = 'surface' }: { variant?: 'surfac
     setTheme(next)
   }
 
+  const isDarkBar = variant === 'darkbar'
   const isRail = variant === 'rail'
-  const wrapBg = isRail ? 'var(--rail-surface)' : 'var(--surface)'
-  const wrapBorder = isRail ? 'var(--rail-border)' : 'var(--border)'
-  const mutedColor = isRail ? 'var(--rail-muted)' : 'var(--text-muted)'
+  const wrapBg = isDarkBar ? '#0F172A' : isRail ? 'var(--rail-surface)' : 'var(--surface)'
+  const wrapBorder = isDarkBar ? '#1E293B' : isRail ? 'var(--rail-border)' : 'var(--border)'
+  const mutedColor = isDarkBar ? '#94A3B8' : isRail ? 'var(--rail-muted)' : 'var(--text-muted)'
 
   const btnStyle = (active: boolean): React.CSSProperties => ({
     display: 'inline-flex',
@@ -30,11 +31,11 @@ export default function ThemeToggle({ variant = 'surface' }: { variant?: 'surfac
     padding: '5px 10px',
     fontSize: 12,
     fontWeight: 600,
-    border: active ? '1px solid var(--accent-border)' : '1px solid transparent',
+    border: active ? (isDarkBar ? '1px solid transparent' : '1px solid var(--accent-border)') : '1px solid transparent',
     borderRadius: 7,
     cursor: 'pointer',
-    background: active ? 'var(--accent-dim)' : 'transparent',
-    color: active ? 'var(--accent-strong)' : mutedColor,
+    background: active ? (isDarkBar ? '#F8FAFC' : 'var(--accent-dim)') : 'transparent',
+    color: active ? (isDarkBar ? '#020617' : 'var(--accent-strong)') : mutedColor,
     transition: 'background 0.15s, color 0.15s, border-color 0.15s',
     whiteSpace: 'nowrap',
   })

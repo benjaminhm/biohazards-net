@@ -123,6 +123,10 @@ function rawUrlBlock(url: string): string {
 
 /** "7 days" reads better than "10080 minutes" on a week-long invite. */
 function expiryLabel(minutes: number): string {
+  if (minutes % 60 === 0 && minutes <= 48 * 60) {
+    const hours = minutes / 60
+    return hours === 1 ? '1 hour' : `${hours} hours`
+  }
   if (minutes % (60 * 24) === 0) {
     const days = minutes / (60 * 24)
     return days === 1 ? '24 hours' : `${days} days`
@@ -399,7 +403,7 @@ function staffFromAddress(): string {
     process.env.RESEND_FROM_ACCOUNTS ||
     process.env.RESEND_FROM_EMAIL ||
     'onboarding@resend.dev'
-  return `biohazards.net <${address}>`
+  return `Hazmat Management <${address}>`
 }
 
 /** Staff magic link. Same Resend path as the portal, without a trade-account brand. */
@@ -416,9 +420,9 @@ export async function sendStaffMagicLinkEmail(data: {
 
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 24px;">
-      <div style="border-top: 4px solid #FF6B35; padding-top: 24px; margin-bottom: 28px;">
-        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #FF6B35; margin-bottom: 6px;">
-          biohazards.net
+      <div style="border-top: 4px solid #0F172A; padding-top: 24px; margin-bottom: 28px;">
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #0F172A; margin-bottom: 6px;">
+          Hazmat Management · app.hazmatmanagement.com.au
         </div>
         <h1 style="font-size: 22px; font-weight: 700; color: #111; margin: 0;">Your sign-in link</h1>
       </div>
@@ -447,7 +451,7 @@ export async function sendStaffMagicLinkEmail(data: {
   await send({
     from: staffFromAddress(),
     to: data.to,
-    subject: 'Your biohazards.net sign-in link',
+    subject: 'Your Hazmat Management sign-in link',
     html,
     text,
   })

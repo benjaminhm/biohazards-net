@@ -53,7 +53,175 @@
   }
 }
 
+/* ─────────────────────────────────────────────────────────
+   Dark Mode for Co-Bid Workspace ([data-theme="dark"])
+   Maps institutional light-slate surfaces cleanly to deep slate
+   while keeping client-facing print/paper documents crisp white.
+   ───────────────────────────────────────────────────────── */
+[data-theme="dark"] .cobid-root {
+  background-color: #020617;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .cobid-root .bg-slate-50,
+[data-theme="dark"] .cobid-root .bg-slate-50\/70,
+[data-theme="dark"] .cobid-root .bg-slate-50\/80 {
+  background-color: #0b1220 !important;
+}
+
+[data-theme="dark"] .cobid-root .bg-white {
+  background-color: #0f172a !important;
+}
+
+[data-theme="dark"] .cobid-root .bg-slate-100 {
+  background-color: #1e293b !important;
+}
+
+[data-theme="dark"] .cobid-root .bg-slate-200 {
+  background-color: #334155 !important;
+}
+
+[data-theme="dark"] .cobid-root .border-slate-100,
+[data-theme="dark"] .cobid-root .border-slate-200 {
+  border-color: #1e293b !important;
+}
+
+[data-theme="dark"] .cobid-root .border-slate-300 {
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .cobid-root .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .cobid-root .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e293b !important;
+}
+
+[data-theme="dark"] .cobid-root .text-slate-900,
+[data-theme="dark"] .cobid-root .text-slate-950 {
+  color: #f8fafc !important;
+}
+
+[data-theme="dark"] .cobid-root .text-slate-800 {
+  color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .cobid-root .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+
+[data-theme="dark"] .cobid-root .text-slate-600 {
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .cobid-root .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .cobid-root .hover\:bg-slate-50:hover,
+[data-theme="dark"] .cobid-root .hover\:bg-slate-100:hover {
+  background-color: #1e293b !important;
+}
+
+/* Primary dark buttons invert to crisp light slate in dark mode */
+[data-theme="dark"] .cobid-root .bg-slate-900 {
+  background-color: #f8fafc !important;
+  color: #020617 !important;
+}
+
+[data-theme="dark"] .cobid-root .bg-slate-900.text-white,
+[data-theme="dark"] .cobid-root .bg-slate-900 .text-white {
+  color: #020617 !important;
+}
+
+[data-theme="dark"] .cobid-root .hover\:bg-slate-800:hover {
+  background-color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .cobid-root .border-slate-900 {
+  border-color: #f8fafc !important;
+}
+
+/* Inputs & selects in dark mode */
+[data-theme="dark"] .cobid-root input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] .cobid-root select,
+[data-theme="dark"] .cobid-root textarea {
+  color: #f8fafc;
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .cobid-root input:not([type="checkbox"]):not([type="radio"]):focus,
+[data-theme="dark"] .cobid-root select:focus,
+[data-theme="dark"] .cobid-root textarea:focus {
+  border-color: #94a3b8;
+}
+
+[data-theme="dark"] .cobid-root select option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+/* Soft tinted status surfaces in dark mode */
+[data-theme="dark"] .cobid-root .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+[data-theme="dark"] .cobid-root .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+[data-theme="dark"] .cobid-root .text-emerald-800,
+[data-theme="dark"] .cobid-root .text-emerald-900 {
+  color: #6ee7b7 !important;
+}
+
+[data-theme="dark"] .cobid-root .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+[data-theme="dark"] .cobid-root .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+[data-theme="dark"] .cobid-root .text-amber-800,
+[data-theme="dark"] .cobid-root .text-amber-900 {
+  color: #fcd34d !important;
+}
+
+[data-theme="dark"] .cobid-root .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+[data-theme="dark"] .cobid-root .border-rose-200 {
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+[data-theme="dark"] .cobid-root .text-rose-700,
+[data-theme="dark"] .cobid-root .text-rose-800 {
+  color: #fda4af !important;
+}
+
+[data-theme="dark"] .cobid-root .bg-sky-50,
+[data-theme="dark"] .cobid-root .bg-blue-50 {
+  background-color: rgba(56, 189, 248, 0.14) !important;
+}
+[data-theme="dark"] .cobid-root .border-sky-200,
+[data-theme="dark"] .cobid-root .border-blue-200 {
+  border-color: rgba(56, 189, 248, 0.35) !important;
+}
+[data-theme="dark"] .cobid-root .text-sky-800,
+[data-theme="dark"] .cobid-root .text-blue-800 {
+  color: #7dd3fc !important;
+}
+
+/* Keep top dark utility bar consistent in both themes */
+[data-theme="dark"] .cobid-root .cobid-topbar {
+  background-color: #020617 !important;
+  border-color: #1e293b !important;
+}
+[data-theme="dark"] .cobid-root .cobid-topbar .bg-white {
+  background-color: #f8fafc !important;
+  color: #020617 !important;
+}
+
 @media print {
+  .cobid-root {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
   .cobid-root .no-print {
     display: none !important;
   }

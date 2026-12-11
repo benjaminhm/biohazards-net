@@ -24,6 +24,7 @@ import { useUser } from '@/lib/userContext'
 import { writeViewMode } from '@/lib/viewMode'
 import ViewToggle from '@/components/workspace/ViewToggle'
 import ThemeToggle from '@/components/ThemeToggle'
+import AppModeSwitcher from '@/components/AppModeSwitcher'
 import JobListPanel, { type JobMarkers } from '@/components/workspace/JobListPanel'
 import ChatPanel, { type LocalLine } from '@/components/workspace/ChatPanel'
 import JobPanel from '@/components/workspace/JobPanel'
@@ -314,24 +315,25 @@ function Workspace() {
               width: 30,
               height: 30,
               borderRadius: 9,
-              background: 'linear-gradient(135deg, #F97316, #EA580C)',
-              boxShadow: '0 2px 8px rgba(249, 115, 22, 0.35)',
+              background: 'var(--accent)',
+              color: 'var(--accent-fg)',
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: '-0.02em',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
             }}
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
-            </svg>
+            HM
           </span>
           <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15, minWidth: 0 }}>
             <span style={{ fontWeight: 700, fontSize: 14, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              Biohazard Cleaning QLD
+              Hazmat Management
             </span>
             <span style={{ fontSize: 11, color: 'var(--rail-muted)' }}>
-              {isTablet ? 'Tablet Field Workspace' : 'Agent Workspace'}
+              {isTablet ? 'Tablet Field Engine' : 'Document Engine · Agent View'}
             </span>
           </span>
         </Link>
@@ -360,6 +362,7 @@ function Workspace() {
               <span>{screenAwake ? '● Awake' : '○ Awake'}</span>
             </button>
           )}
+          <AppModeSwitcher active="engine" variant="rail" />
           <ThemeToggle variant="rail" />
           <ViewToggle current="agent" jobId={activeJobId} variant="rail" />
         </div>

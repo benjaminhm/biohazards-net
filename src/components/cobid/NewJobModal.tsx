@@ -22,6 +22,7 @@ import {
 interface NewJobModalProps {
   open: boolean;
   onClose: () => void;
+  initialLinkedJobId?: string | null;
 }
 
 interface LinkedJobOption {
@@ -46,7 +47,7 @@ interface LinkedPhoto {
 
 const QUOTE_TYPES: QuoteType[] = ["bcq", "sacq", "ccq", "mtq", "custom"];
 
-export function NewJobModal({ open, onClose }: NewJobModalProps) {
+export function NewJobModal({ open, onClose, initialLinkedJobId }: NewJobModalProps) {
   const { createJobWorkspace, directory } = useWorkspace();
 
   const [propertyAddress, setPropertyAddress] = useState("");
@@ -94,7 +95,11 @@ export function NewJobModal({ open, onClose }: NewJobModalProps) {
       .then((r) => (r.ok ? r.json() : { jobs: [] }))
       .then((d) => setLinkedJobs(Array.isArray(d.jobs) ? d.jobs : []))
       .catch(() => setLinkedJobs([]));
-  }, [open, directory.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    if (initialLinkedJobId && linkedJobId !== initialLinkedJobId) {
+      void handleSelectLinkedJob(initialLinkedJobId);
+    }
+  }, [open, directory.length, initialLinkedJobId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSelectLinkedJob = async (jobId: string) => {
     setLinkedJobId(jobId);

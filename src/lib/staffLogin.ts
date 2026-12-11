@@ -17,7 +17,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 const TOKEN_BYTES = 32
 
-export const STAFF_LOGIN_TTL_MINUTES = 60
+/** How long an unused staff sign-in link keeps working. */
+export const STAFF_LOGIN_TTL_MINUTES = 48 * 60
 
 const MAX_PER_EMAIL_PER_HOUR = 5
 const MAX_PER_IP_PER_HOUR = 20

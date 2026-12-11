@@ -29,9 +29,9 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useUser } from '@/lib/userContext'
 import type { CompanyProfile, Job } from '@/lib/types'
-import OrgAdminHealthCard from '@/components/OrgAdminHealthCard'
 import ViewToggle from '@/components/workspace/ViewToggle'
 import ThemeToggle from '@/components/ThemeToggle'
+import AppModeSwitcher from '@/components/AppModeSwitcher'
 import { isWideScreen, readViewMode } from '@/lib/viewMode'
 import { TABLET_HIDDEN_DASHBOARD_HREFS, useIsTabletApp } from '@/lib/tabletApp'
 import { ignoredUxKeys } from '@/lib/uxTags'
@@ -122,14 +122,31 @@ export default function HomePage() {
 
   const ignoredKeys = ignoredUxKeys(ctxOrg?.features)
 
-  const dashboardGridTiles = [
+  const dashboardGridTiles: Array<{
+    href: string
+    icon: string
+    label: string
+    sub: string
+    color: string
+    hardNav?: boolean
+  }> = [
     {
       href: '/jobs/queue',
       icon: '📋',
-      label: 'Job Manager',
-      sub: 'All active jobs — track, update, dispatch',
-      color: 'var(--accent)',
+      label: 'Document Engine · Jobs',
+      sub: 'Field capture, AI scoping, quotes & PDF documents',
+      color: '#0EA5E9',
     },
+    ...(isAdmin || isManager
+      ? [{
+          href: '/cobid',
+          hardNav: true,
+          icon: '🤝',
+          label: 'Workspaces',
+          sub: 'OpCos & Clients — multi-trade scopes, agreements & split deposits',
+          color: 'var(--accent)',
+        }]
+      : []),
     {
       href: '/records',
       icon: '✓',
@@ -200,25 +217,34 @@ export default function HomePage() {
       <header style={{ padding: '28px 20px 20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-              <div className="eyebrow" style={{ color: 'var(--accent)' }}>
-                {name}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+              <span style={{
+                width: 32, height: 32, borderRadius: 9,
+                background: 'var(--accent)', color: 'var(--accent-fg)',
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 12, fontWeight: 800, letterSpacing: '-0.02em', flexShrink: 0,
+              }}>
+                HM
+              </span>
+              <div className="eyebrow" style={{ color: 'var(--text-muted)' }}>
+                Hazmat Management
               </div>
               <span style={{
                 fontSize: 10, fontWeight: 700, letterSpacing: '0.06em',
                 textTransform: 'uppercase', padding: '2px 7px', borderRadius: 4,
-                background: isAdmin ? 'rgba(255,107,53,0.15)' : 'rgba(255,255,255,0.08)',
+                background: isAdmin ? 'var(--accent-dim)' : 'var(--surface-2)',
                 color: isAdmin ? 'var(--accent)' : 'var(--text-muted)',
-                border: `1px solid ${isAdmin ? 'rgba(255,107,53,0.3)' : 'var(--border)'}`,
+                border: `1px solid ${isAdmin ? 'var(--accent-border)' : 'var(--border)'}`,
               }}>
                 {isAdmin ? 'Administrator' : 'Team Member'}
               </span>
             </div>
-            <h1 style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1 }}>
-              Dashboard
+            <h1 style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.05 }}>
+              Home
             </h1>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <AppModeSwitcher active="home" />
             <ThemeToggle />
             <ViewToggle current="classic" />
             <span className="num" style={{ fontSize: 20, fontWeight: 300, color: 'var(--text-muted)', letterSpacing: '-0.02em' }}>
@@ -267,8 +293,6 @@ export default function HomePage() {
         </div>
       </header>
 
-      <OrgAdminHealthCard />
-
       {/* ── Dashboard tiles — Job / Team / Inventory (+ Knowledge Base when enabled); 3 cols on wide desktop when 5+ tiles ── */}
       <div style={{
         flex: 1,
@@ -281,8 +305,8 @@ export default function HomePage() {
         gap: 10,
         alignContent: 'start',
       }}>
-        {dashboardGridTiles.map(tile => (
-          <Link key={tile.href} href={tile.href} style={{ textDecoration: 'none', minWidth: 0 }}>
+        {dashboardGridTiles.map(tile => {
+          const card = (
             <div style={{
               background: 'var(--surface)',
               border: '1px solid var(--border)',
@@ -320,8 +344,17 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-          </Link>
-        ))}
+          )
+          return tile.hardNav ? (
+            <a key={tile.href} href={tile.href} style={{ textDecoration: 'none', minWidth: 0 }}>
+              {card}
+            </a>
+          ) : (
+            <Link key={tile.href} href={tile.href} style={{ textDecoration: 'none', minWidth: 0 }}>
+              {card}
+            </Link>
+          )
+        })}
 
       </div>
 
@@ -448,7 +481,7 @@ export default function HomePage() {
         display: 'flex',
         justifyContent: 'center',
       }}>
-        <span className="eyebrow" style={{ opacity: 0.35 }}>biohazards.net</span>
+        <span className="eyebrow" style={{ opacity: 0.45 }}>hazmatmanagement.com.au</span>
       </div>
     </div>
   )
@@ -504,7 +537,7 @@ function ReviewCard({ onSubmitted }: { onSubmitted: () => void }) {
       <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-dim)', marginBottom: 10 }}>
         Quick Feedback
       </div>
-      <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 4 }}>How is biohazards.net working for you?</div>
+      <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 4 }}>How is Hazmat Management working for you?</div>
       <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18, lineHeight: 1.5 }}>
         Takes 30 seconds. Your feedback helps us improve the platform.
       </div>

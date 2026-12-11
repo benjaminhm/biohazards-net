@@ -42,6 +42,8 @@ import { TRADING_NAME_OPTIONS, isTradingNameId } from '@/lib/tradingNames'
 import { isPlainClick } from '@/lib/plainClick'
 import ThemeToggle from '@/components/ThemeToggle'
 import ViewToggle from '@/components/workspace/ViewToggle'
+import AppModeSwitcher from '@/components/AppModeSwitcher'
+import JobWorkspaceBridgeButton from '@/components/JobWorkspaceBridgeButton'
 import { THEME_EVENT, resolveTheme } from '@/lib/theme'
 import {
   TABLET_HIDDEN_HOME_SECTIONS,
@@ -834,6 +836,7 @@ function JobViewer({
           </select>
           {isArchived && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)' }}>Archived</span>}
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
+            <JobWorkspaceBridgeButton jobId={job.id} compact />
             {!isArchived ? (
               <button
                 type="button"
@@ -1013,8 +1016,6 @@ function JobQueue() {
     void loadJobs(false)
   }, [userLoading, isAdmin, caps.view_all_jobs, loadJobs])
 
-  const brandName = company?.name || ctxOrg?.name || 'Company'
-
   const orgGroups = useMemo(() => {
     const needle = q.trim().toLowerCase()
     const list = needle
@@ -1145,7 +1146,7 @@ function JobQueue() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
           <Link
             href="/"
-            title="Dashboard"
+            title="Home"
             style={{
               width: 34,
               height: 34,
@@ -1169,23 +1170,24 @@ function JobQueue() {
               width: 30,
               height: 30,
               borderRadius: 9,
-              background: 'linear-gradient(135deg, #F97316, #EA580C)',
-              boxShadow: '0 2px 8px rgba(249, 115, 22, 0.35)',
+              background: 'var(--accent)',
+              color: 'var(--accent-fg)',
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: '-0.02em',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
             }}
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
-            </svg>
+            HM
           </span>
           <div style={{ minWidth: 0, lineHeight: 1.15 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#FB923C' }}>
-              {brandName}
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--rail-muted)' }}>
+              Hazmat Management
             </div>
-            <h1 style={{ fontSize: 15, fontWeight: 700, color: 'var(--rail-text)', margin: 0 }}>Job Manager</h1>
+            <h1 style={{ fontSize: 15, fontWeight: 700, color: 'var(--rail-text)', margin: 0 }}>Document Engine · Jobs</h1>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1212,6 +1214,7 @@ function JobQueue() {
               <span>{screenAwake ? '● Awake' : '○ Awake'}</span>
             </button>
           )}
+          <AppModeSwitcher active="engine" variant="rail" />
           <ThemeToggle variant="rail" />
           <ViewToggle current="classic" jobId={selectedId} variant="rail" />
           <button type="button" className="btn btn-primary" disabled={creating} onClick={() => void createJob()} style={{ fontSize: 13, padding: '7px 14px', minHeight: 34 }}>

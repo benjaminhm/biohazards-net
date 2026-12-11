@@ -156,50 +156,91 @@ export async function proxy(request: NextRequest) {
     return new NextResponse('Not found', { status: 404 })
   }
 
-  // Co-Bid multi-OpCo workspace: app.hazmatmanagement.com.au (or COBID_HOSTS).
-  // Isolated from biohazards.net staff routes; supports bh_cobid magic-link sessions
-  // and bh_staff coordinator sign-in on this host.
+  // Co-Bid + Unified Hazmat Management app host: app.hazmatmanagement.com.au (or COBID_HOSTS).
+  //   - `/` and `/cobid/*`, `/invite/*`, `/onboard/*`, `/bid/*`, `/api/cobid/*` serve the
+  //     Workspace Connector (OpCos & Clients) with dual auth (bh_cobid magic-link OR bh_staff).
+  //   - `/engine` (Document Engine dashboard) and all internal staff routes (`/jobs/*`,
+  //     `/workspace`, `/accounts`, `/calls`, `/settings`, `/api/*`, etc.) fall through to
+  //     the strict `bh_staff` session guard below — completely unreachable by magic-link sessions.
   if (isCobidHost(host)) {
-    requestHeaders.set('x-subdomain', 'cobid')
-    if (
-      isSharedAsset(pathname) ||
-      isCobidPath ||
-      pathname === '/login' ||
-      pathname.startsWith('/login/') ||
-      pathname.startsWith('/api/auth/')
-    ) {
+    if (isCobidPath) {
+      requestHeaders.set('x-subdomain', 'cobid')
       return NextResponse.next({ request: { headers: requestHeaders } })
     }
     if (pathname === '/') {
+      // Logged-in staff on app.hazmatmanagement.com.au land on the Home Page (`src/app/page.tsx`).
+      // External OpCos/Clients (bh_cobid magic-link) and logged-out visitors see `/cobid`.
+      const rawStaff = request.cookies.get(STAFF_COOKIE)?.value
+      const staffSession = rawStaff ? await verifyStaffToken(rawStaff) : null
+      let isActiveStaff = false
+      if (staffSession) {
+        try {
+          const resolved = await resolveActiveMembership(staffSession.userId)
+          isActiveStaff = decideStaffAccess(resolved.membership?.role ?? null) !== 'signed-out'
+        } catch {
+          isActiveStaff = false
+        }
+      }
+      if (isActiveStaff) {
+        requestHeaders.set('x-subdomain', 'app')
+        return NextResponse.next({ request: { headers: requestHeaders } })
+      }
+      requestHeaders.set('x-subdomain', 'cobid')
       const url = request.nextUrl.clone()
       url.pathname = '/cobid'
       return NextResponse.rewrite(url, { request: { headers: requestHeaders } })
     }
     const inviteMatch = pathname.match(/^\/invite\/([^/]+)$/)
     if (inviteMatch) {
+      requestHeaders.set('x-subdomain', 'cobid')
       const url = request.nextUrl.clone()
       url.pathname = `/cobid/invite/${inviteMatch[1]}`
       return NextResponse.rewrite(url, { request: { headers: requestHeaders } })
     }
     const onboardMatch = pathname.match(/^\/onboard\/([^/]+)$/)
     if (onboardMatch) {
+      requestHeaders.set('x-subdomain', 'cobid')
       const url = request.nextUrl.clone()
       url.pathname = `/cobid/onboard/${onboardMatch[1]}`
       return NextResponse.rewrite(url, { request: { headers: requestHeaders } })
     }
     const bidMatch = pathname.match(/^\/bid\/([^/]+)$/)
     if (bidMatch) {
+      requestHeaders.set('x-subdomain', 'cobid')
       const url = request.nextUrl.clone()
       url.pathname = `/cobid/bid/${bidMatch[1]}`
       return NextResponse.rewrite(url, { request: { headers: requestHeaders } })
     }
-    return new NextResponse('Not found', { status: 404 })
+    // Document Engine dashboard shortcut on app.hazmatmanagement.com.au (/engine -> /)
+    if (pathname === '/engine' || pathname === '/engine/') {
+      requestHeaders.set('x-subdomain', 'app')
+      const raw = request.cookies.get(STAFF_COOKIE)?.value
+      const session = raw ? await verifyStaffToken(raw) : null
+      if (!session) {
+        return NextResponse.redirect(loginRedirect(request))
+      }
+      let role: string | null = null
+      try {
+        const resolved = await resolveActiveMembership(session.userId)
+        role = resolved.membership?.role ?? null
+      } catch {
+        role = null
+      }
+      if (decideStaffAccess(role) === 'signed-out') {
+        return NextResponse.redirect(loginRedirect(request))
+      }
+      const url = request.nextUrl.clone()
+      url.pathname = '/'
+      return NextResponse.rewrite(url, { request: { headers: requestHeaders } })
+    }
+    // Fall through to the standard bh_staff-guarded Document Engine routes below.
+    requestHeaders.set('x-subdomain', 'app')
   }
 
   // Co-Bid independent entity client documents host: docs.hazmatmanagement.com.au (or COBID_DOCS_HOSTS).
   // Strictly isolated: only serves individual entity docs, PDFs, neutral package index, and scoped file assets.
   if (isCobidDocsHost(host)) {
-    requestHeaders.set('x-subdomain', 'cobid')
+    requestHeaders.set('x-subdomain', 'cobid-docs')
     if (
       isSharedAsset(pathname) ||
       pathname.startsWith('/api/cobid/doc/') ||

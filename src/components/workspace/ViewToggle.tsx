@@ -30,7 +30,7 @@ export default function ViewToggle({
     if (mode === current) return
     triggerNativeHaptic('light')
     if (mode === 'agent') router.push(jobId ? `/workspace?job=${jobId}` : '/workspace')
-    else router.push(jobId ? `/jobs/${jobId}` : '/')
+    else router.push(jobId ? `/jobs/${jobId}` : '/jobs/queue')
   }
 
   const isRail = variant === 'rail'

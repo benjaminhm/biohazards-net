@@ -27,7 +27,7 @@ import UxTagger from '@/components/UxTagger'
 import { isTradingNameId, tradingNameOption } from '@/lib/tradingNames'
 
 /** Pre-paint theme bootstrap so Light/Dark never flickers on reload or inside the JobPanel iframe. */
-const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem('bh_theme');var isTab=!!window.__bhDataEntry||navigator.userAgent.indexOf('BiohazardsDataEntry')!==-1;if(!isTab){try{if(window.top&&window.top!==window&&window.top.__bhDataEntry)isTab=true;}catch(e){}}if(isTab)document.documentElement.classList.add('tablet-app');var mode=(t==='light'||t==='dark')?t:(isTab?'light':'dark');document.documentElement.setAttribute('data-theme',mode);document.documentElement.style.colorScheme=mode;}catch(e){}})();`
+const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem('bh_theme');var isTab=!!window.__bhDataEntry||navigator.userAgent.indexOf('BiohazardsDataEntry')!==-1;if(!isTab){try{if(window.top&&window.top!==window&&window.top.__bhDataEntry)isTab=true;}catch(e){}}if(isTab)document.documentElement.classList.add('tablet-app');var mode=(t==='light'||t==='dark')?t:'light';document.documentElement.setAttribute('data-theme',mode);document.documentElement.style.colorScheme=mode;}catch(e){}})();`
 
 export async function generateMetadata(): Promise<Metadata> {
   const headersList = await headers()
@@ -69,11 +69,14 @@ export async function generateMetadata(): Promise<Metadata> {
     }
   }
 
-  if (headersList.get('x-subdomain') === 'cobid') {
+  if (headersList.get('x-subdomain') === 'cobid' || headersList.get('x-subdomain') === 'cobid-docs') {
     return {
-      title: 'Hazmat Management — Co-Bid Workspace',
-      description: 'Multi-OpCo commercial ring-fenced co-bidding workspace',
+      title: 'Hazmat Management — Workspace',
+      description: 'Multi-OpCo commercial ring-fenced remediation workspace',
       robots: { index: false, follow: false },
+      icons: {
+        icon: '/hm-icon.svg',
+      },
     }
   }
 
@@ -90,16 +93,16 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 
   return {
-    title: 'Biohazard Cleaning QLD',
-    description: 'Job management for Biohazard Cleaning QLD',
+    title: 'Hazmat Management — Document Engine',
+    description: 'Remediation scoping, field capture, and document engine for Hazmat Management',
     manifest: '/manifest.json',
     appleWebApp: {
       capable: true,
       statusBarStyle: 'black-translucent',
-      title: 'BioHazard',
+      title: 'Hazmat Mgmt',
     },
     icons: {
-      icon: '/icon-192.png',
+      icon: '/hm-icon.svg',
       apple: '/apple-touch-icon.png',
     },
   }
@@ -143,10 +146,24 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     )
   }
 
+  if (headersList.get('x-subdomain') === 'cobid-docs') {
+    return (
+      <html lang="en" data-theme="light">
+        <body style={{ background: '#F8FAFC', color: '#0F172A' }}>{children}</body>
+      </html>
+    )
+  }
+
   if (headersList.get('x-subdomain') === 'cobid') {
     return (
-      <html lang="en">
-        <body style={{ background: '#F8FAFC', color: '#0F172A' }}>{children}</body>
+      <html lang="en" suppressHydrationWarning>
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        </head>
+        <body>
+          <ThemeSync />
+          {children}
+        </body>
       </html>
     )
   }

@@ -75,6 +75,8 @@ import AgentDraftsBanner from '@/components/workspace/AgentDraftsBanner'
 import JobFlags from '@/components/workspace/JobFlags'
 import ViewToggle from '@/components/workspace/ViewToggle'
 import ThemeToggle from '@/components/ThemeToggle'
+import AppModeSwitcher from '@/components/AppModeSwitcher'
+import JobWorkspaceBridgeButton from '@/components/JobWorkspaceBridgeButton'
 import { archivedMenuKeys, menuItemKey } from '@/lib/menuArchive'
 import {
   applyOrderAndLabels,
@@ -1672,11 +1674,13 @@ export default function JobPage() {
               )}
             </div>
             <div data-devid="P2-E2" style={{ display: 'flex', gap: 6, flexShrink: 0, alignItems: 'center' }}>
+              {!embedded && <JobWorkspaceBridgeButton jobId={id} />}
+              {!embedded && <AppModeSwitcher active="engine" />}
               {!embedded && <ThemeToggle />}
               {!embedded && <ViewToggle current="classic" jobId={id} />}
               {job.job_code && (
                 <span
-                  title="4-digit dispatch / photo code for photo.forensiccleaningqld.com.au"
+                  title="4-digit dispatch / photo code"
                   style={{
                     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                     fontSize: 12,
@@ -1684,9 +1688,9 @@ export default function JobPage() {
                     letterSpacing: '0.08em',
                     padding: '3px 8px',
                     borderRadius: 6,
-                    background: 'rgba(255, 107, 53, 0.16)',
+                    background: 'var(--accent-dim)',
                     color: 'var(--accent)',
-                    border: '1px solid rgba(255, 107, 53, 0.35)',
+                    border: '1px solid var(--accent-border)',
                   }}
                 >
                   CODE {job.job_code}

@@ -193,7 +193,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
       const nextJobs = Array.isArray(data.jobs) ? data.jobs : [];
       setJobs(nextJobs);
+      const urlWorkspaceId =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("workspace")
+          : null;
       setActiveJobId((prev) => {
+        if (urlWorkspaceId && nextJobs.some((j) => j.id === urlWorkspaceId)) {
+          return urlWorkspaceId;
+        }
         if (prev && nextJobs.some((j) => j.id === prev)) return prev;
         return nextJobs[0]?.id ?? null;
       });

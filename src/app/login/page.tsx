@@ -107,14 +107,16 @@ function LoginForm() {
     }}>
       <div style={{ textAlign: 'center' }}>
         <div style={{
-          width: 56, height: 56, borderRadius: 14,
+          width: 48, height: 48, borderRadius: 12,
           background: 'var(--accent)',
+          color: 'var(--accent-fg)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 26, margin: '0 auto 12px',
+          fontSize: 16, fontWeight: 800, letterSpacing: '-0.02em', margin: '0 auto 12px',
         }}>
-          ☣️
+          HM
         </div>
-        <div style={{ fontWeight: 700, fontSize: 20, color: 'var(--text)' }}>biohazards.net</div>
+        <div style={{ fontWeight: 700, fontSize: 20, color: 'var(--text)' }}>Hazmat Management</div>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>app.hazmatmanagement.com.au</div>
       </div>
 
       {checkingSession ? null : (
@@ -172,7 +174,7 @@ function LoginForm() {
                 borderRadius: 10,
                 border: 'none',
                 background: 'var(--accent)',
-                color: '#fff',
+                color: 'var(--accent-fg)',
                 fontWeight: 700,
                 fontSize: 15,
                 cursor: sending ? 'default' : 'pointer',
