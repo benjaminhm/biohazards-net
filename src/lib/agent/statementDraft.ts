@@ -80,9 +80,11 @@ export function statementFlags(ad: AssessmentData | null | undefined): string[] 
 
 function statementView(ad: AssessmentData | null | undefined) {
   if (ad?.statement_of_accounts == null) return { started: false }
-  const f = statementV2Figures(ad)
+  const capture = normalizeStatementCapture(ad.statement_of_accounts)
+  const f = statementV2Figures(ad, capture)
   return {
     started: true,
+    surface_source: capture.surface_source,
     charges_gst: f.charges_gst,
     lines_ex_gst: f.lines,
     total_ex_gst: f.total_ex,
@@ -101,7 +103,7 @@ function statementView(ad: AssessmentData | null | undefined) {
   }
 }
 
-const NOTE = 'The statement calculates itself: surface cleaning (survey_summary), contents removal (cdr_summary) and biohazard cleaning (bcq_record_summary, or the quote total when the BCQ is fixed price), GST once, less the deposit, plus an optional adjustment with a reason. Quotes are estimates and never part of the sum. Staff inputs are only deposit_amount, deposit_date, manual_adjustment + manual_adjustment_reason, invoice_number and invoice_url (invoice 1, the estimate), invoice2_number and invoice2_url (invoice 2 or credit note for actual less estimate); amounts are inc GST when charges_gst. "invoices" shows how the balance splits across them.'
+const NOTE = 'The statement calculates itself: surface cleaning (survey_summary, or the SACQ directly when staff set surface_source to "sacq"), contents removal (cdr_summary) and biohazard cleaning (bcq_record_summary, or the quote total when the BCQ is fixed price), GST once, less the deposit, plus an optional adjustment with a reason. Quotes are estimates and never part of the sum unless surface_source is "sacq". Staff inputs are only deposit_amount, deposit_date, manual_adjustment + manual_adjustment_reason, invoice_number and invoice_url (invoice 1, the estimate), invoice2_number and invoice2_url (invoice 2 or credit note for actual less estimate); amounts are inc GST when charges_gst. "invoices" shows how the balance splits across them.'
 
 /** What the Statement agent reads: the three record summaries, the statement as it stands, and its flags. */
 export function statementAgentFigures(ad: AssessmentData | null | undefined) {

@@ -110,7 +110,35 @@ export function surveyAreasFromQuoteRooms(link: QuoteSurveyLink): HouseSurveyAre
   })
 }
 
-/** Nothing measured yet: no area has a wall length. */
+/**
+ * Survey areas from the SACQ: rectangular rooms when the quote has rooms,
+ * otherwise a single area carrying the quote's typed estimated m² so it flows
+ * into the survey total and Statement of Accounts directly.
+ */
+export function surveyAreasFromQuote(link: QuoteSurveyLink): HouseSurveyArea[] {
+  if (link.rooms.length > 0) return surveyAreasFromQuoteRooms(link)
+  if (link.quoted_m2 != null && link.quoted_m2 > 0) {
+    return [{
+      ...newHouseSurveyArea(),
+      title: 'Surface area (from SACQ)',
+      description: 'Loaded from Surface Area Cleaning Quote estimated m².',
+      adjustments: [{
+        ...newHouseSurveyAdjustment(),
+        area_m2: link.quoted_m2,
+        effect: 'add',
+        surface: 'floor',
+        description: 'SACQ estimated surface area',
+      }],
+    }]
+  }
+  return []
+}
+
+/** Nothing measured yet: no area has a title, wall length, or m² adjustment. */
 export function surveyIsBlank(survey: Pick<HouseSurveyCapture, 'areas' | 'price_per_m2'>): boolean {
-  return survey.areas.every(area => !area.title.trim() && area.legs.every(leg => leg.length_m == null))
+  return survey.areas.every(area =>
+    !area.title.trim()
+    && area.legs.every(leg => leg.length_m == null)
+    && (area.adjustments ?? []).every(adj => adj.area_m2 == null && adj.length_m == null && adj.width_m == null),
+  )
 }

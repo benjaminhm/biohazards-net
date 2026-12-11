@@ -5,6 +5,7 @@ import { emptyHouseSurvey, houseSurveyDocument } from '@/lib/houseSurvey'
 import {
   houseSurveyWithQuote,
   quoteSurveyLink,
+  surveyAreasFromQuote,
   surveyAreasFromQuoteRooms,
   surveyIsBlank,
 } from '@/lib/surveyQuoteLink'
@@ -65,4 +66,27 @@ test('labour and the call-out fee carry from the quote into the survey total', (
   const waivedDoc = houseSurveyDocument('', '', { areas, price_per_m2: 12 }, waived!.charges)
   assert.equal(waivedDoc.charges?.mobilisation_ex, 0)
   assert.equal(waivedDoc.totals.price_ex, doc.totals.price_ex)
+})
+
+test('estimated_m2-only SACQ loads into the survey with matching priced area and total', () => {
+  const ad = {
+    surface_area_cleaning_quote: {
+      estimated_m2: 125,
+      rate_per_m2: 14,
+      labour_days: 1,
+      rate_per_labour_day: 600,
+      mobilisation_fee: 100,
+      rooms: [],
+    },
+  } as unknown as AssessmentData
+  const link = quoteSurveyLink(ad)!
+  assert.equal(link.rooms.length, 0)
+  assert.equal(link.quoted_m2, 125)
+  const areas = surveyAreasFromQuote(link)
+  assert.equal(areas.length, 1)
+  assert.equal(surveyIsBlank({ areas, price_per_m2: null }), false)
+  const doc = houseSurveyDocument('', '', { areas, price_per_m2: link.rate_per_m2 }, link.charges)
+  assert.equal(doc.totals.priced, 125)
+  assert.equal(doc.totals.price_ex, 1750)
+  assert.equal(doc.summary?.total_ex, 2450)
 })

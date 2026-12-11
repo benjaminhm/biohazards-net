@@ -1,4 +1,4 @@
-import { normalizeHouseSurvey } from '@/lib/houseSurvey'
+import { adjustmentSquareMetres, normalizeHouseSurvey } from '@/lib/houseSurvey'
 import { compose, notStarted } from '../common'
 import { DOC_AGENT_LABEL } from '../labels'
 import type { DocAgentDef } from '../types'
@@ -32,7 +32,10 @@ biohazard_cleaning_record (printed in the House Survey; actuals for the Biohazar
   generate: inputs => {
     const ad = inputs.job.assessment_data
     if (ad?.house_survey == null && ad?.biohazard_cleaning_record == null) return notStarted('House Survey')
-    const measured = normalizeHouseSurvey(ad?.house_survey).areas.some(a => a.legs.some(l => (l.length_m ?? 0) > 0))
+    const measured = normalizeHouseSurvey(ad?.house_survey).areas.some(a =>
+      a.legs.some(l => (l.length_m ?? 0) > 0)
+      || a.adjustments.some(adj => (adjustmentSquareMetres(adj) ?? 0) > 0),
+    )
     if (!measured && ad?.biohazard_cleaning_record == null) return { ok: false, reason: 'The House Survey has no measured areas yet.' }
     return compose('house_survey', inputs)
   },

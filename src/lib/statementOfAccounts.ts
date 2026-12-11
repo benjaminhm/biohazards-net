@@ -77,6 +77,8 @@ export interface StatementOfAccountsCapture {
   adjustment_reason: string
   /** Quotes left off the statement (not taken up or not paid for). Their records are left off too. */
   ignored_quotes: StatementLineKey[]
+  /** Where Surface cleaning comes from: the House Survey ('survey', default) or the SACQ directly ('sacq'). */
+  surface_source: StatementSurfaceSource
   /** Invoice 1 (the estimate) was paid in full up front, so what was paid is the whole estimate. */
   invoice1_paid_in_full: boolean
   /** The approved credit note has been applied against invoice 1 (and invoice 2) in Xero. Set by the Xero button. */
@@ -125,6 +127,7 @@ export function emptyStatementCapture(): StatementOfAccountsCapture {
     charges_gst: true,
     deposit_date: '',
     ignored_quotes: [],
+    surface_source: 'survey',
     invoice1_paid_in_full: false,
     credit_note_applied: false,
     adjustment_reason: '',
@@ -180,6 +183,7 @@ export function normalizeStatementCapture(raw: unknown): StatementOfAccountsCapt
     ignored_quotes: Array.isArray(o.ignored_quotes)
       ? [...new Set(o.ignored_quotes.filter((k): k is StatementLineKey => STATEMENT_LINE_KEYS.includes(k as StatementLineKey)))]
       : [],
+    surface_source: o.surface_source === 'sacq' ? 'sacq' : 'survey',
     invoice1_paid_in_full: o.invoice1_paid_in_full === true,
     credit_note_applied: o.credit_note_applied === true,
   }
@@ -619,6 +623,7 @@ export function isStatementV2Content(content: unknown): content is StatementOfAc
 
 export type StatementLineKey = 'surface' | 'contents' | 'biohazard'
 export const STATEMENT_LINE_KEYS: StatementLineKey[] = ['surface', 'contents', 'biohazard']
+export type StatementSurfaceSource = 'survey' | 'sacq'
 
 export interface StatementEstimate {
   key: StatementLineKey
@@ -684,16 +689,24 @@ function longDate(raw: string): string {
   return date.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-function estimatesNote(estimates: StatementEstimate[]): string {
+function estimatesNote(estimates: StatementEstimate[], useSacqDirectly = false): string {
   if (estimates.length === 0) return ''
   const total = round2(estimates.reduce((sum, e) => sum + e.amount, 0))
   const parts = estimates.map(e => `${e.label} ${formatAud(e.amount)}`).join(', ')
+  if (useSacqDirectly) {
+    const hasContents = estimates.some(e => e.key === 'contents')
+    const basis = hasContents
+      ? 'the Surface Area Cleaning Quote, counted volume and work completed'
+      : 'the Surface Area Cleaning Quote and work completed'
+    return `The original estimates totalled ${formatAud(total)} (${parts}). Final figures are based on ${basis}.`
+  }
   return `The original estimates totalled ${formatAud(total)} (${parts}). Final figures are based on measured surface area, counted volume and work completed.`
 }
 
 /**
  * The statement's only maths: each record's total, GST once, less the deposit,
- * plus an optional adjustment. Quotes are shown as estimates and never added in.
+ * plus an optional adjustment. Quotes are shown as estimates and never added in
+ * unless staff explicitly select SACQ directly for surface cleaning.
  */
 export function statementV2Figures(
   ad: AssessmentData | null | undefined,
@@ -712,9 +725,14 @@ export function statementV2Figures(
   }
 
   const survey = surveySummary(ad)
-  if (quotes.surface != null && !survey.exists) problems.push('The surface area cleaning quote needs a House Survey. Measure the surfaces first.')
-  else if (quotes.surface != null && survey.total_ex_gst == null) problems.push('The House Survey has no total yet. Measure an area and set the rate.')
-  add('surface', survey.total_ex_gst)
+  const useSacqDirectly = capture.surface_source === 'sacq' && quotes.surface != null && !ignored.has('surface')
+  if (useSacqDirectly) {
+    add('surface', quotes.surface)
+  } else {
+    if (quotes.surface != null && !survey.exists) problems.push('The surface area cleaning quote needs a House Survey. Measure the surfaces first, or select SACQ directly.')
+    else if (quotes.surface != null && survey.total_ex_gst == null) problems.push('The House Survey has no total yet. Measure an area and set the rate, or select SACQ directly.')
+    add('surface', survey.total_ex_gst)
+  }
 
   const cdr = cdrSummary(ad)
   if (quotes.contents != null && !cdr.exists) problems.push('The contents clearance quote needs a Contents Disposal Record. Count the loads first.')
@@ -760,7 +778,7 @@ export function statementV2Figures(
   return {
     adjustment_lines,
     charges_gst,
-    estimates_note: estimatesNote(estimates),
+    estimates_note: estimatesNote(estimates, useSacqDirectly),
     lines,
     total_ex,
     gst,

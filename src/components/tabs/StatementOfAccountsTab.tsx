@@ -7,6 +7,7 @@ import { mergeAssessmentData } from '@/lib/riskDerivation'
 import { useRegisterUnsavedChanges } from '@/lib/unsavedChangesContext'
 import { formatAud } from '@/lib/disposalManifest'
 import { formatLongDate } from '@/lib/paymentOverdue'
+import { surveySummary } from '@/lib/agent/recordSummaries'
 import {
   normalizeStatementCapture,
   statementInvoicesNote,
@@ -79,6 +80,7 @@ function capturesEqual(a: StatementOfAccountsCapture, b: StatementOfAccountsCapt
     && a.credit_note_number === b.credit_note_number
     && a.charges_gst === b.charges_gst
     && a.invoice1_paid_in_full === b.invoice1_paid_in_full
+    && a.surface_source === b.surface_source
     && [...a.ignored_quotes].sort().join() === [...b.ignored_quotes].sort().join()
 }
 
@@ -242,6 +244,9 @@ export default function StatementOfAccountsTab({ job, onJobUpdate }: Props) {
     [job.assessment_data, capture],
   )
   const quotes = useMemo(() => statementQuotes(job.assessment_data), [job.assessment_data])
+  const surveyTotalEx = useMemo(() => surveySummary(job.assessment_data).total_ex_gst, [job.assessment_data])
+  const surfaceQuote = quotes.find(q => q.key === 'surface') ?? null
+  const showSurfaceSource = surfaceQuote != null && !capture.ignored_quotes.includes('surface')
   const rows = useMemo(() => statementV2Rows(figures), [figures])
   const invoices = useMemo(() => statementV2Invoices(figures), [figures])
   const xeroDiffers = xeroPaid != null
@@ -329,12 +334,54 @@ export default function StatementOfAccountsTab({ job, onJobUpdate }: Props) {
   return (
     <div style={{ paddingBottom: 120 }}>
       <p style={{ fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.55, marginBottom: 16 }}>
-        The statement is the House Survey, Contents Disposal Record and Biohazard Cleaning Record totals, less the deposit.
+        The statement is the House Survey (or SACQ directly), Contents Disposal Record and Biohazard Cleaning Record totals, less the deposit.
       </p>
 
       <div style={{ fontSize: 14, lineHeight: 1.55, marginBottom: 16 }}>
         <div><strong>Property:</strong> {job.site_address || '—'}</div>
       </div>
+
+      {showSurfaceSource && surfaceQuote && (
+        <section style={CARD}>
+          <div style={HEADING}>Surface cleaning source</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
+            {([
+              {
+                id: 'survey' as const,
+                title: 'House Survey → SoA',
+                detail: surveyTotalEx != null ? `${formatAud(surveyTotalEx)} ex GST` : 'Not measured yet',
+              },
+              {
+                id: 'sacq' as const,
+                title: 'SACQ → SoA (direct)',
+                detail: `${formatAud(surfaceQuote.amount_ex)} ex GST`,
+              },
+            ]).map(option => {
+              const selected = capture.surface_source === option.id
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => patch({ surface_source: option.id })}
+                  style={{
+                    textAlign: 'left',
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    border: selected ? '2px solid var(--accent)' : '1px solid var(--border)',
+                    background: selected ? 'rgba(255, 107, 53, 0.12)' : 'var(--surface-2)',
+                    color: 'var(--text)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ fontWeight: 700, fontSize: 14 }}>{option.title}</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{option.detail}</div>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      )}
 
       {figures.estimates_note && (
         <p style={{ fontSize: 14, lineHeight: 1.55, marginBottom: 16 }}>{figures.estimates_note}</p>

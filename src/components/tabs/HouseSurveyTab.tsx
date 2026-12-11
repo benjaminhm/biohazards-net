@@ -32,7 +32,7 @@ import {
 import {
   effectiveSurveyRate,
   quoteSurveyLink,
-  surveyAreasFromQuoteRooms,
+  surveyAreasFromQuote,
   surveyIsBlank,
 } from '@/lib/surveyQuoteLink'
 import { fixedCharges, recordSummary } from '@/lib/fixedCharges'
@@ -269,12 +269,13 @@ export default function HouseSurveyTab({ job, onJobUpdate }: Props) {
 
   const quoteLink = useMemo(() => quoteSurveyLink(job.assessment_data), [job.assessment_data])
   const ratePerM2 = effectiveSurveyRate(survey, quoteLink)
-  const canStartFromQuote = (quoteLink?.rooms.length ?? 0) > 0 && surveyIsBlank(survey)
+  const isBlankSurvey = surveyIsBlank(survey)
+  const canLoadFromQuote = quoteLink != null && (quoteLink.rooms.length > 0 || (quoteLink.quoted_m2 != null && quoteLink.quoted_m2 > 0))
   const assessmentRooms = useMemo(
     () => rectangleRoomsFromAreas(job.assessment_data?.areas),
     [job.assessment_data?.areas],
   )
-  const canStartFromAssessment = assessmentRooms.length > 0 && surveyIsBlank(survey)
+  const canStartFromAssessment = assessmentRooms.length > 0 && isBlankSurvey
 
   const surveyDirty = !sameSurvey(survey, saved)
   const recordDirty = !sameRecord(record, savedRecord)
@@ -503,23 +504,33 @@ export default function HouseSurveyTab({ job, onJobUpdate }: Props) {
         {saveError || (saving ? 'Saving…' : savedFlash ? 'Saved' : '')}
       </span>
       </div>
-      {canStartFromQuote && quoteLink && (
+      {canLoadFromQuote && quoteLink && (
         <div style={{ marginBottom: 12, padding: '12px 14px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>
-            The Surface Area Cleaning Quote has {quoteLink.rooms.length} room{quoteLink.rooms.length === 1 ? '' : 's'}. Start from them, then correct each wall on site.
+            {quoteLink.rooms.length > 0
+              ? `Surface Area Cleaning Quote has ${quoteLink.rooms.length} room${quoteLink.rooms.length === 1 ? '' : 's'}${quoteLink.quoted_m2 != null ? ` (${quoteLink.quoted_m2} m²)` : ''}. ${isBlankSurvey ? 'Load into this survey to use as-is or adjust walls on site.' : 'Replace this survey with the SACQ rooms and charges.'}`
+              : `Surface Area Cleaning Quote has ${quoteLink.quoted_m2} m² (no room breakdown). ${isBlankSurvey ? 'Load directly into this survey so it flows into the Statement of Accounts.' : 'Replace this survey with the SACQ estimated m² and charges.'}`}
           </span>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={() => {
-              const areas = surveyAreasFromQuoteRooms(quoteLink)
-              setSurvey(prev => ({ ...prev, areas }))
+              if (!isBlankSurvey && !window.confirm('Replace the current survey areas and rate overrides with the Surface Area Cleaning Quote?')) return
+              const areas = surveyAreasFromQuote(quoteLink)
+              setSurvey(prev => ({
+                ...prev,
+                areas,
+                price_per_m2: null,
+                labour_days: null,
+                rate_per_labour_day: null,
+                mobilisation_fee: null,
+              }))
               setOpenId(areas[0]?.id ?? null)
               touch()
             }}
             style={{ fontWeight: 700 }}
           >
-            Start from SACQ rooms
+            {isBlankSurvey ? 'Use SACQ in survey' : 'Replace with SACQ'}
           </button>
         </div>
       )}

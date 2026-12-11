@@ -625,3 +625,28 @@ test('model 2: all decreases make one credit note, and an older statement keeps 
   assert.match(last?.heading ?? '', /^Credit note CN-OLD/)
   assert.deepEqual(statementXeroDocs(f, DEFAULT_XERO_SETTINGS).map(doc => doc.kind), ['credit_note'])
 })
+
+test('model 2: surface_source "sacq" bills the SACQ directly without needing a House Survey', () => {
+  assert.equal(normalizeStatementCapture({}).surface_source, 'survey')
+  assert.equal(normalizeStatementCapture({ surface_source: 'sacq' }).surface_source, 'sacq')
+  assert.equal(normalizeStatementCapture({ surface_source: 'other' }).surface_source, 'survey')
+
+  const noSurvey = statementV2Figures(v2Job(
+    { surface_source: 'sacq', deposit_amount: 550, deposit_date: '2026-11-02' },
+    { house_survey: undefined, biohazard_cleaning_quote: undefined, biohazard_cleaning_record: undefined },
+  ))
+  assert.deepEqual(noSurvey.problems, [])
+  assert.deepEqual(noSurvey.lines, [{ label: 'Surface cleaning', amount_ex: 1000 }])
+  assert.equal(noSurvey.total_ex, 1000)
+  assert.equal(noSurvey.gst, 100)
+  assert.equal(noSurvey.total_inc, 1100)
+  assert.equal(noSurvey.balance, 550)
+  assert.deepEqual(noSurvey.adjustment_lines, [])
+  assert.match(noSurvey.estimates_note, /Surface Area Cleaning Quote and work completed\.$/)
+
+  // Overrides an existing House Survey when staff select SACQ directly
+  const overrideSurvey = statementV2Figures(v2Job({ surface_source: 'sacq', deposit_amount: 1000, deposit_date: '2026-11-02' }))
+  assert.deepEqual(overrideSurvey.problems, [])
+  assert.deepEqual(overrideSurvey.lines[0], { label: 'Surface cleaning', amount_ex: 1000 })
+  assert.equal((overrideSurvey.adjustment_lines ?? []).some(l => l.label.includes('SACQ')), false)
+})

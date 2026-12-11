@@ -1271,6 +1271,8 @@ export interface AssessmentData {
     adjustment_reason?: string
     /** Quotes left off the statement, with their records. */
     ignored_quotes?: ('surface' | 'contents' | 'biohazard')[]
+    /** Where Surface cleaning comes from: the House Survey ('survey', default) or the SACQ directly ('sacq'). */
+    surface_source?: 'survey' | 'sacq'
     /** Invoice 1 (the estimate) was paid in full up front. */
     invoice1_paid_in_full?: boolean
     /** The approved credit note has been applied against invoice 1 (and invoice 2) in Xero. */
